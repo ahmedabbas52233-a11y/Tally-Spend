@@ -194,20 +194,35 @@ def normalize(df: pd.DataFrame, source_name: str = "import") -> pd.DataFrame:
     return result
 
 
-def detect_recurring(df: pd.DataFrame, months_window: int = 3) -> pd.DataFrame:
+def _price_series(amounts, tolerance):
+    """Yield slices of sorted amounts whose extremes stay close to the median."""
+    start = 0
+    for end, amount in enumerate(amounts):
+        left, right = (start + end) // 2, (start + end + 1) // 2
+        median = (amounts[left] + amounts[right]) / 2
+        if max(median - amounts[start], amount - median) > abs(median) * tolerance:
+            yield slice(start, end)
+            start = end
+    yield slice(start, None)
+
+
+def detect_recurring(
+    df: pd.DataFrame, months_window: int = 3, tolerance: float = 0.10
+) -> pd.DataFrame:
+    """Match payments within a fraction of their series median across distinct months."""
+    if not 0 <= tolerance < 1:
+        raise ValueError("tolerance must be in [0, 1)")
+
     df = df.copy()
-    df["month"] = pd.to_datetime(df["date"]).dt.to_period("M")
-    grouped = (
-        df.groupby(["merchant", "amount"])
-        .agg(months=("month", lambda x: sorted(set(x.astype(str)))))
-        .reset_index()
-    )
-    recurring = {
-        (row["merchant"], row["amount"])
-        for _, row in grouped.iterrows()
-        if len(row["months"]) >= months_window
-    }
-    df["is_recurring"] = df.apply(
-        lambda r: (r["merchant"], r["amount"]) in recurring, axis=1
-    )
-    return df.drop(columns=["month"])
+    months = pd.to_datetime(df["date"]).dt.to_period("M")
+    payments = df[["merchant", "amount"]].reset_index(drop=True)
+    payments["month"] = months.array
+    recurring = [False] * len(df)
+    for _, group in payments.dropna().groupby("merchant"):
+        ordered = group.sort_values("amount")
+        for series in _price_series(ordered["amount"].tolist(), tolerance):
+            if ordered["month"].iloc[series].nunique() >= months_window:
+                for pos in ordered.index[series]:
+                    recurring[pos] = True
+    df["is_recurring"] = pd.array(recurring, dtype=bool)
+    return df

@@ -46,6 +46,24 @@ class TestETL:
         out = detect_recurring(df, months_window=3)
         assert out["is_recurring"].tolist() == [True, True, True, False]
 
+    def test_recurring_price_change_excludes_one_off_at_same_merchant(self):
+        df = pd.DataFrame({
+            "date": ["2024-03-01", "2024-01-01", "2024-02-01", "2024-02-12"],
+            "amount": [-10.49, -9.99, -9.99, -80],
+            "merchant": ["Stream"] * 4,
+        })
+        assert detect_recurring(df)["is_recurring"].tolist() == [True, True, True, False]
+        assert not detect_recurring(df, tolerance=0)["is_recurring"].any()
+
+    def test_recurring_counts_distinct_months_per_price_series(self):
+        df = pd.DataFrame({
+            "date": ["2024-01-01", "2024-01-15", "2024-02-01",
+                     "2024-01-01", "2024-02-01", "2024-03-01"],
+            "amount": [-10, -10, -10.25, -30, -31, -32],
+            "merchant": ["Phone"] * 6,
+        })
+        assert detect_recurring(df)["is_recurring"].tolist() == [False] * 3 + [True] * 3
+
     def test_normalize_separate_debit_credit_columns(self):
         """Regression test: real bank exports often use separate Debit/Credit
         columns instead of one signed Amount column. Previously, normalize()
