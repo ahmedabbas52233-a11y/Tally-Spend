@@ -6,7 +6,7 @@ A full-stack personal finance analytics dashboard. Upload a bank statement (CSV 
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.110-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-24%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-26%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
@@ -62,7 +62,7 @@ A full-stack personal finance analytics dashboard. Upload a bank statement (CSV 
 - [Lucide React](https://lucide.dev/), icons
 
 **Testing & CI**
-- [pytest](https://docs.pytest.org/) + [FastAPI TestClient](https://fastapi.tiangolo.com/tutorial/testing/), 24 tests across ETL, analysis, and the live API
+- [pytest](https://docs.pytest.org/) + [FastAPI TestClient](https://fastapi.tiangolo.com/tutorial/testing/), 26 tests across ETL, analysis, and the live API
 - GitHub Actions: runs the full suite + a frontend production build on every push/PR
 
 ---
@@ -98,7 +98,7 @@ tally-spend/
 ├── data/
 │   └── sample_transactions.csv   # 60-row demo dataset
 ├── tests/
-│   ├── test_backend.py           # 13 tests: ETL & analysis pure functions
+│   ├── test_backend.py           # 15 tests: ETL & analysis pure functions
 │   └── test_api.py               # 11 tests: live HTTP endpoints via TestClient
 ├── .github/workflows/ci.yml      # pytest + frontend build, on every push/PR
 ├── vercel.json                   # Vercel build + API rewrite config
@@ -303,8 +303,8 @@ pip install -r requirements-dev.txt
 pytest tests/ -v
 ```
 
-**24 tests, two files:**
-- `tests/test_backend.py` (13): pure pandas logic: column detection, Debit/Credit merging, currency-symbol/parenthesis parsing, dropped-row counting, recurring detection, monthly aggregation, category breakdown, anomaly z-scores.
+**26 tests, two files:**
+- `tests/test_backend.py` (15): pure pandas logic: column detection, Debit/Credit merging, currency-symbol/parenthesis parsing, dropped-row counting, recurring detection, monthly aggregation, category breakdown, anomaly z-scores.
 - `tests/test_api.py` (11): live HTTP behavior via FastAPI's `TestClient`: upload validation (file type/size/emptiness), the Debit/Credit data-integrity path end-to-end, recurring-window filter persistence, account/month filter consistency across endpoints, and CORS configuration.
 
 Frontend build check (no unit tests yet: see [Known Limitations](#-known-limitations)):
