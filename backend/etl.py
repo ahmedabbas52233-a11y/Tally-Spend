@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+from bisect import bisect_left, bisect_right
+from itertools import chain, pairwise
 from typing import Dict, Iterable, Mapping
 
 import pandas as pd
@@ -194,16 +196,47 @@ def normalize(df: pd.DataFrame, source_name: str = "import") -> pd.DataFrame:
     return result
 
 
-def _price_series(amounts, tolerance):
-    """Yield slices of sorted amounts whose extremes stay close to the median."""
-    start = 0
-    for end, amount in enumerate(amounts):
-        left, right = (start + end) // 2, (start + end + 1) // 2
-        median = (amounts[left] + amounts[right]) / 2
-        if max(median - amounts[start], amount - median) > abs(median) * tolerance:
-            yield slice(start, end)
-            start = end
-    yield slice(start, None)
+def _price_series(group, months_window, tolerance):
+    """Take the best-supported band first, then look for other subscriptions."""
+    if tolerance == 0:
+        for _, exact in group.groupby("amount"):
+            if exact["month"].nunique() >= months_window:
+                yield exact.index
+        return
+
+    ordered = group.sort_values("amount")
+    while not ordered.empty and len(ordered) >= months_window:
+        amounts = ordered["amount"].tolist()
+        months = ordered["month"].tolist()
+        best = None
+        best_score = (months_window, 0)
+        # Even-sized series can centre between two adjacent prices.
+        prices = list(dict.fromkeys(amounts))
+        midpoints = ((a + b) / 2 for a, b in pairwise(prices))
+        for candidate in chain(prices, midpoints):
+            radius = abs(candidate) * tolerance
+            start = bisect_left(amounts, candidate - radius)
+            end = bisect_right(amounts, candidate + radius)
+            if start >= end or end - start < best_score[0]:
+                continue
+
+            # A price near the edge can include a one-off charge. Check the
+            # actual median before counting the months in this band.
+            median = (amounts[(start + end - 1) // 2] + amounts[(start + end) // 2]) / 2
+            radius = abs(median) * tolerance
+            if amounts[start] < median - radius or amounts[end - 1] > median + radius:
+                continue
+            score = (len(set(months[start:end])), end - start)
+            if score > best_score:
+                best = ordered.index[start:end]
+                best_score = score
+                if end - start == len(ordered):
+                    break
+
+        if best is None:
+            break
+        yield best
+        ordered = ordered.drop(best)
 
 
 def detect_recurring(
@@ -219,10 +252,8 @@ def detect_recurring(
     payments["month"] = months.array
     recurring = [False] * len(df)
     for _, group in payments.dropna().groupby("merchant"):
-        ordered = group.sort_values("amount")
-        for series in _price_series(ordered["amount"].tolist(), tolerance):
-            if ordered["month"].iloc[series].nunique() >= months_window:
-                for pos in ordered.index[series]:
-                    recurring[pos] = True
+        for series in _price_series(group, months_window, tolerance):
+            for pos in series:
+                recurring[pos] = True
     df["is_recurring"] = pd.array(recurring, dtype=bool)
     return df

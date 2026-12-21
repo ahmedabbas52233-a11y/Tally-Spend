@@ -55,6 +55,24 @@ class TestETL:
         assert detect_recurring(df)["is_recurring"].tolist() == [True, True, True, False]
         assert not detect_recurring(df, tolerance=0)["is_recurring"].any()
 
+    @pytest.mark.parametrize("extra_date", ["2024-02-20", "2024-06-20"])
+    @pytest.mark.parametrize("sign", [-1, 1])
+    def test_one_off_does_not_split_recurring_series(self, extra_date, sign):
+        df = pd.DataFrame({
+            "date": ["2024-01-05", "2024-02-05", "2024-03-05", "2024-04-05", extra_date],
+            "amount": [sign * value for value in (10, 10, 10, 10.50, 11.50)],
+            "merchant": ["Svc"] * 5,
+        })
+        assert detect_recurring(df)["is_recurring"].tolist() == [True] * 4 + [False]
+
+    def test_even_series_can_have_a_median_between_two_prices(self):
+        df = pd.DataFrame({
+            "date": ["2024-01-05", "2024-02-05", "2024-03-05", "2024-04-05"],
+            "amount": [-9, -9, -11, -11],
+            "merchant": ["Svc"] * 4,
+        })
+        assert detect_recurring(df)["is_recurring"].all()
+
     def test_recurring_counts_distinct_months_per_price_series(self):
         df = pd.DataFrame({
             "date": ["2024-01-01", "2024-01-15", "2024-02-01",
