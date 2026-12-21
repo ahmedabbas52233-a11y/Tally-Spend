@@ -6,7 +6,7 @@ A full-stack personal finance analytics dashboard. Upload a bank statement (CSV 
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.110-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-22%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-24%20passing-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
@@ -62,7 +62,7 @@ A full-stack personal finance analytics dashboard. Upload a bank statement (CSV 
 - [Lucide React](https://lucide.dev/), icons
 
 **Testing & CI**
-- [pytest](https://docs.pytest.org/) + [FastAPI TestClient](https://fastapi.tiangolo.com/tutorial/testing/), 22 tests across ETL, analysis, and the live API
+- [pytest](https://docs.pytest.org/) + [FastAPI TestClient](https://fastapi.tiangolo.com/tutorial/testing/), 24 tests across ETL, analysis, and the live API
 - GitHub Actions: runs the full suite + a frontend production build on every push/PR
 
 ---
@@ -98,7 +98,7 @@ tally-spend/
 ├── data/
 │   └── sample_transactions.csv   # 60-row demo dataset
 ├── tests/
-│   ├── test_backend.py           # 11 tests: ETL & analysis pure functions
+│   ├── test_backend.py           # 13 tests: ETL & analysis pure functions
 │   └── test_api.py               # 11 tests: live HTTP endpoints via TestClient
 ├── .github/workflows/ci.yml      # pytest + frontend build, on every push/PR
 ├── vercel.json                   # Vercel build + API rewrite config
@@ -225,7 +225,7 @@ Upload and analyze a statement.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `file` | file | - | `.csv` or `.xlsx`, max 10 MB |
-| `months_window` | int | `3` | Minimum number of distinct months a merchant+amount pair must repeat to be flagged recurring |
+| `months_window` | int | `3` | Minimum distinct months for a merchant's payment series. Amounts can vary by up to 10% from the series median. |
 | `z_thresh` | float | `3.0` | Standard deviations from a merchant's mean spend to flag as an anomaly |
 | `currency` | string | `"USD"` | Currency code used to format KPI values |
 
@@ -303,8 +303,8 @@ pip install -r requirements-dev.txt
 pytest tests/ -v
 ```
 
-**22 tests, two files:**
-- `tests/test_backend.py` (11): pure pandas logic: column detection, Debit/Credit merging, currency-symbol/parenthesis parsing, dropped-row counting, recurring detection, monthly aggregation, category breakdown, anomaly z-scores.
+**24 tests, two files:**
+- `tests/test_backend.py` (13): pure pandas logic: column detection, Debit/Credit merging, currency-symbol/parenthesis parsing, dropped-row counting, recurring detection, monthly aggregation, category breakdown, anomaly z-scores.
 - `tests/test_api.py` (11): live HTTP behavior via FastAPI's `TestClient`: upload validation (file type/size/emptiness), the Debit/Credit data-integrity path end-to-end, recurring-window filter persistence, account/month filter consistency across endpoints, and CORS configuration.
 
 Frontend build check (no unit tests yet: see [Known Limitations](#-known-limitations)):
@@ -339,7 +339,6 @@ Being upfront about what this project doesn't (yet) do:
 
 - **No persistence.** Nothing uploaded is saved anywhere: refresh the page and you start over. This is intentional (no data-retention concerns) but means there's no transaction history across sessions.
 - **No authentication.** There's no concept of a user account; anyone with access to the deployed URL can use the analyzer.
-- **Recurring detection requires an exact amount match.** A subscription that changes price month to month (tax changes, usage-based billing) won't be grouped as recurring: only fixed-amount repeats are detected.
 - **Merchant extraction is heuristic.** It pulls the most distinctive token out of the description string; for unusually formatted bank descriptions, the extracted "merchant" name may be rough.
 - **No frontend test suite.** CI verifies the production build compiles, but there's no Vitest/Testing Library coverage of the React components yet.
 - **Single currency per analysis run.** You can choose USD/etc. via the `currency` parameter, but a statement isn't split by multiple currencies within one upload.
