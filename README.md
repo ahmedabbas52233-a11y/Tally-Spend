@@ -1,6 +1,8 @@
-# 💰 Tally Spend: Track. Analyze. Optimize.
+# Tally Spend
 
-A full-stack personal finance analytics dashboard. Upload a bank statement (CSV or Excel) and instantly get spending trends, category breakdowns, recurring-payment detection, and statistical anomaly flags: no signup, no stored data, everything runs in-memory per request.
+A personal finance dashboard. Upload a bank statement as CSV or Excel and it shows your spending by month and category, finds recurring payments, and flags unusual transactions. There is no sign-up and nothing is stored: each request is processed in memory.
+
+**Live:** https://tally-spend.vercel.app
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.110-009688?logo=fastapi&logoColor=white)
@@ -13,51 +15,51 @@ A full-stack personal finance analytics dashboard. Upload a bank statement (CSV 
 
 ## Table of Contents
 
-- [Features](#-features)
-- [Tech Stack](#️-tech-stack)
-- [Architecture](#️-architecture)
-- [Quick Start](#-quick-start-local)
-- [Configuration](#️-configuration)
-- [CSV / Excel Format](#-csv--excel-format)
-- [API Reference](#-api-reference)
-- [Testing](#-testing)
-- [Deployment](#-deployment)
-- [Known Limitations](#️-known-limitations)
-- [Contributing](#-contributing)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Quick Start](#quick-start-local)
+- [Configuration](#configuration)
+- [CSV / Excel Format](#csv--excel-format)
+- [API Reference](#api-reference)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Known Limitations](#known-limitations)
+- [Contributing](#contributing)
 - [License](#license)
 
 ---
 
-## ✨ Features
+## Features
 
 | Feature | Description |
 |---|---|
-| **File Upload** | Drag & drop CSV or Excel bank statements, up to 10 MB |
-| **Sample Data** | One-click load of 60 realistic demo transactions: no file needed |
-| **Smart Column Detection** | Fuzzy-matches column names; handles single signed `amount` columns **or** separate `Debit`/`Credit` columns automatically |
-| **Auto-Categorization** | Keyword-rule engine sorts transactions into 10 categories (Groceries, Transport, Utilities, Entertainment, Salary, Dining, Shopping, Health, Education, Travel) |
-| **Monthly Trends** | Income vs. spend over time, charted month by month |
-| **Category Breakdown** | Interactive donut chart of where money goes |
-| **Anomaly Detection** | Per-merchant z-score outlier detection with an adjustable sensitivity threshold |
-| **Recurring Detection** | Flags subscriptions/bills that repeat across an adjustable month window |
-| **Live Filters** | Filter every chart, KPI, and table by account and month: consistently, everywhere |
-| **KPI Cards** | Total spend, total income, and net balance at a glance |
-| **Responsive UI** | Dark-themed, works on phone, tablet, and desktop |
-| **CSV Export** | Export any table view back out as CSV |
+| **File upload** | Drag and drop a CSV or Excel statement, up to 10 MB |
+| **Sample data** | Load 60 demo transactions with one click, no file needed |
+| **Column detection** | Fuzzy-matches column names, and handles either one signed `amount` column or separate `Debit` and `Credit` columns |
+| **Categories** | Keyword rules sort transactions into 10 categories (Groceries, Transport, Utilities, Entertainment, Salary, Dining, Shopping, Health, Education, Travel) |
+| **Monthly trends** | Income and spending, month by month |
+| **Category breakdown** | A donut chart of where the money goes |
+| **Unusual transactions** | Per-merchant z-scores, with an adjustable threshold |
+| **Recurring payments** | Flags subscriptions and bills that repeat within an adjustable number of months |
+| **Filters** | Filter every chart, card and table by account and month |
+| **Summary cards** | Total spend, total income, net balance and a health score |
+| **Responsive** | Dark theme, works on phone, tablet and desktop |
+| **CSV export** | Download any table as CSV |
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 **Backend**
 - [FastAPI](https://fastapi.tiangolo.com/), async Python web framework
-- [Pandas](https://pandas.pydata.org/), all ETL, aggregation, and statistics
+- [Pandas](https://pandas.pydata.org/), for cleaning, aggregation and statistics
 - [Uvicorn](https://www.uvicorn.org/), ASGI server
 - [Pydantic](https://docs.pydantic.dev/), request/response validation
 
 **Frontend**
 - [React 18](https://react.dev/) + [Vite](https://vitejs.dev/)
-- [Tailwind CSS](https://tailwindcss.com/), utility-first styling
+- [Tailwind CSS](https://tailwindcss.com/), styling
 - [Recharts](https://recharts.org/), charts
 - [Lucide React](https://lucide.dev/), icons
 
@@ -67,7 +69,7 @@ A full-stack personal finance analytics dashboard. Upload a bank statement (CSV 
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```text
 tally-spend/
@@ -107,11 +109,11 @@ tally-spend/
 └── LICENSE                        # MIT
 ```
 
-**Request flow:** the frontend never touches a database, every filter change re-POSTs the in-memory transaction list (plus the new filter/window/threshold values) to `/api/analyze`, which re-runs the pandas pipeline and returns fresh, filtered aggregates. There is no persistence layer by design: nothing you upload is ever written to disk on the server.
+**Request flow:** there is no database. Every filter change re-POSTs the in-memory transaction list (plus the new filter/window/threshold values) to `/api/analyze`, which re-runs the pandas pipeline and returns the filtered totals. Nothing you upload is written to disk on the server.
 
 ---
 
-## 🚀 Quick Start (Local)
+## Quick Start (Local)
 
 ### Prerequisites
 
@@ -157,7 +159,7 @@ Click **Load Sample Data** in the sidebar for an instant demo, or drag in your o
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 No `.env` file is required to run locally: every variable below has a sensible default.
 
@@ -168,7 +170,7 @@ No `.env` file is required to run locally: every variable below has a sensible d
 
 ---
 
-## 📁 CSV / Excel Format
+## CSV / Excel Format
 
 Column names are matched case-insensitively against a list of common aliases: your file doesn't need exact headers.
 
@@ -204,7 +206,7 @@ Date,Description,Debit,Credit
 
 ---
 
-## 📡 API Reference
+## API Reference
 
 Base URL: `http://localhost:8000` (or your deployed domain). Interactive Swagger docs at `/docs`.
 
@@ -296,7 +298,7 @@ Errors return proper HTTP status codes with a `detail` message: never a `200 OK`
 
 ---
 
-## 🧪 Testing
+## Testing
 
 ```bash
 pip install -r requirements-dev.txt
@@ -307,7 +309,7 @@ pytest tests/ -v
 - `tests/test_backend.py` (15): pure pandas logic: column detection, Debit/Credit merging, currency-symbol/parenthesis parsing, dropped-row counting, recurring detection, monthly aggregation, category breakdown, anomaly z-scores.
 - `tests/test_api.py` (11): live HTTP behavior via FastAPI's `TestClient`: upload validation (file type/size/emptiness), the Debit/Credit data-integrity path end-to-end, recurring-window filter persistence, account/month filter consistency across endpoints, and CORS configuration.
 
-Frontend build check (no unit tests yet: see [Known Limitations](#-known-limitations)):
+Frontend build check (no unit tests yet: see [Known Limitations](#known-limitations)):
 ```bash
 cd frontend && npm run build
 ```
@@ -316,7 +318,7 @@ CI runs both on every push and pull request: see `.github/workflows/ci.yml`.
 
 ---
 
-## 📦 Deployment
+## Deployment
 
 `vercel.json` is preconfigured to build the frontend and serve the FastAPI backend as a Python serverless function under `/api/*`.
 
@@ -333,21 +335,20 @@ Then set `FRONTEND_URL` in your Vercel project's environment variables to your d
 
 ---
 
-## ⚠️ Known Limitations
-
-Being upfront about what this project doesn't (yet) do:
+## Known Limitations
 
 - **No persistence.** Nothing uploaded is saved anywhere: refresh the page and you start over. This is intentional (no data-retention concerns) but means there's no transaction history across sessions.
 - **No authentication.** There's no concept of a user account; anyone with access to the deployed URL can use the analyzer.
+- **No PDF statements.** Many banks, a lot of them in Pakistan, only give a PDF. Tally Spend reads CSV and Excel only for now.
 - **Merchant extraction is heuristic.** It pulls the most distinctive token out of the description string; for unusually formatted bank descriptions, the extracted "merchant" name may be rough.
 - **No frontend test suite.** CI verifies the production build compiles, but there's no Vitest/Testing Library coverage of the React components yet.
 - **Single currency per analysis run.** You can choose USD/etc. via the `currency` parameter, but a statement isn't split by multiple currencies within one upload.
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
-Issues and PRs welcome. Before opening a PR:
+Issues and pull requests are welcome. Before opening a PR:
 
 ```bash
 pytest tests/ -v                  # backend must stay green
